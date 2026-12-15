@@ -1,0 +1,46 @@
+name: Fabriquer NoteVoix
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Préparer le projet Android
+        run: |
+          flutter create --org bj.notevoix --project-name notevoix --platforms=android build_app
+          rm -rf build_app/lib
+          cp -r lib build_app/lib
+          cp pubspec.yaml build_app/pubspec.yaml
+          python3 - <<'EOF'
+          p = 'build_app/android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          add = '<uses-permission android:name="android.permission.RECORD_AUDIO"/><queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent><intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent><intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="mailto"/></intent></queries>'
+          s = s.replace('<application', add + '<application', 1)
+          s = s.replace('android:label="notevoix"', 'android:label="NoteVoix"')
+          open(p, 'w', encoding='utf-8').write(s)
+          EOF
+
+      - name: Fabriquer l'APK
+        working-directory: build_app
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoteVoix-apk
+          path: build_app/build/app/outputs/flutter-apk/app-release.apk
