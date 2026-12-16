@@ -39,6 +39,36 @@ jobs:
                   g = open(f, encoding='utf-8').read()
                   g = g.replace('flutter.minSdkVersion', '23')
                   open(f, 'w', encoding='utf-8').write(g)
+          kts = '\n'.join([
+              'subprojects {',
+              '    if (!project.state.executed) {',
+              '        project.afterEvaluate {',
+              '            val ext = project.extensions.findByName("android")',
+              '            if (ext != null) {',
+              '                try {',
+              '                    ext.withGroovyBuilder { "compileSdkVersion"(36) }',
+              '                } catch (e: Exception) {',
+              '                    try { ext.withGroovyBuilder { "setCompileSdk"(36) } } catch (e2: Exception) { }',
+              '                }',
+              '            }',
+              '        }',
+              '    }',
+              '}',
+              ''])
+          groovy = '\n'.join([
+              'subprojects {',
+              '    if (!project.state.executed) {',
+              '        afterEvaluate { p ->',
+              '            if (p.hasProperty("android")) {',
+              '                p.android.compileSdkVersion 36',
+              '            }',
+              '        }',
+              '    }',
+              '}',
+              ''])
+          for f, snip in [('build_app/android/build.gradle.kts', kts), ('build_app/android/build.gradle', groovy)]:
+              if os.path.exists(f):
+                  open(f, 'a', encoding='utf-8').write('\n' + snip)
           import glob
           ka = glob.glob('build_app/android/app/src/main/**/MainActivity.kt', recursive=True)
           if ka:
