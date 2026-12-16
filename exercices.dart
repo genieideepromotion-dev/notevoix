@@ -50,7 +50,7 @@ class _ExercicesPageState extends State<ExercicesPage> {
     }
     await Future.delayed(Duration(milliseconds: ms));
     final pcm = await _micro.arreter();
-    final hz = await Isolate.run(() => hauteurMediane(pcm, Micro.sr.toDouble()));
+    final hz = await hauteurMedianeAsync(pcm, Micro.sr.toDouble());
     if (hz == null) return null;
     return centsEntre(hz, cible);
   }

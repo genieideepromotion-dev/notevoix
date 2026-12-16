@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -348,3 +349,20 @@ Uint8List melangeWav(List<List<Note>> voix, double bpm) {
   }
   return versWav(mix, sr22);
 }
+
+
+// ------------------------------------------- calculs en arrière-plan
+// Ces fonctions ne sont volontairement pas « async » : la fonction lancée
+// dans l'isolat ne doit rien capturer d'autre que ses arguments.
+
+Future<Analyse> analyserAsync(Float32List pcm, double sr) =>
+    Isolate.run(() => analyser(pcm, sr));
+
+Future<Uint8List> melodieWavAsync(List<Note> notes, double bpm) =>
+    Isolate.run(() => melodieWav(notes, bpm));
+
+Future<Uint8List> melangeWavAsync(List<List<Note>> voix, double bpm) =>
+    Isolate.run(() => melangeWav(voix, bpm));
+
+Future<double?> hauteurMedianeAsync(Float32List pcm, double sr) =>
+    Isolate.run(() => hauteurMediane(pcm, sr));

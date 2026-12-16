@@ -268,7 +268,7 @@ class AboutPage extends StatelessWidget {
               ),
             ),
           ),
-          const Center(child: Text('Version 2.0.0')),
+          const Center(child: Text('Version 2.0.2')),
           const SizedBox(height: 24),
           const Text(
             'Développeur',

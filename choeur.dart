@@ -187,13 +187,19 @@ class _ChoeurPageState extends State<ChoeurPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _statut =
-            'Ce fichier n’a pas pu être lu. Essaie un MP3 ou une vidéo MP4.');
+            'Ce fichier n’a pas pu être lu : $e');
       }
     }
   }
 
   Future<void> _appliquer(int i, Float32List pcm, double sr) async {
-    final a = await Isolate.run(() => analyser(pcm, sr));
+    Analyse a;
+    try {
+      a = await analyserAsync(pcm, sr);
+    } catch (e) {
+      if (mounted) setState(() => _statut = 'L’analyse a échoué : $e');
+      return;
+    }
     if (!mounted) return;
     final v = _voix[i];
     v.analyse = a;
@@ -238,7 +244,7 @@ class _ChoeurPageState extends State<ChoeurPage> {
       _statut = 'Préparation du son…';
     });
     final bpm = _bpm;
-    final wav = await Isolate.run(() => melangeWav(listes, bpm));
+    final wav = await melangeWavAsync(listes, bpm);
     if (!mounted || !_joue) return;
     await _player.play(BytesSource(wav));
     if (mounted) setState(() => _statut = 'Lecture…');

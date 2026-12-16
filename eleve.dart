@@ -104,7 +104,13 @@ class _ElevePageState extends State<ElevePage> {
   }
 
   Future<void> _analyserEtMontrer(Float32List pcm, double sr) async {
-    final a = await Isolate.run(() => analyser(pcm, sr));
+    Analyse a;
+    try {
+      a = await analyserAsync(pcm, sr);
+    } catch (e) {
+      if (mounted) setState(() => _statut = 'L’analyse a échoué : $e');
+      return;
+    }
     if (!mounted) return;
     _analyse = a;
     final notes = quantifier(a, _bpm);
@@ -140,7 +146,7 @@ class _ElevePageState extends State<ElevePage> {
     } catch (e) {
       if (mounted) {
         setState(() => _statut =
-            'Ce fichier n’a pas pu être lu. Essaie un MP3 ou une vidéo MP4.');
+            'Ce fichier n’a pas pu être lu : $e');
       }
     }
   }
@@ -161,7 +167,18 @@ class _ElevePageState extends State<ElevePage> {
     });
     final notes = _notes;
     final bpm = _bpm;
-    final wav = await Isolate.run(() => melodieWav(notes, bpm));
+    Uint8List wav;
+    try {
+      wav = await melodieWavAsync(notes, bpm);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _lecture = Lecture.aucune;
+          _statut = 'Le son n’a pas pu être préparé : $e';
+        });
+      }
+      return;
+    }
     if (!mounted || _lecture != Lecture.partition) return;
     await _player.play(BytesSource(wav));
     if (mounted) setState(() => _statut = 'Lecture de la partition…');
